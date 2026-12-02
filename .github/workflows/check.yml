@@ -1,0 +1,45 @@
+name: Check a formalization
+
+# A test. Calls Palomar's public mechanical pipeline, unchanged and pinned by commit, on a
+# repository and commit given by hand. Only someone with write access here can start it.
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Public GitHub repository to check, as owner/name
+        required: true
+        type: string
+      commit:
+        description: The commit to check, all 40 characters
+        required: true
+        type: string
+      request_id:
+        description: 12 lowercase letters or digits naming this run's report
+        required: true
+        type: string
+      authorization_relationship:
+        description: The truthful relationship sentence the pipeline requires
+        required: true
+        type: choice
+        options:
+          - I am a responsible author or maintainer
+          - I have approval from a responsible author or maintainer
+
+# Nothing by default. The one job below is given read access to this repository's contents, which
+# is what the called workflow asks for. No secrets are passed.
+permissions: {}
+
+jobs:
+  verify:
+    name: Palomar's mechanical pipeline, on another repository
+    permissions:
+      contents: read
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@351a8fde2398f75215fc3e4ada37061d0ef4f151
+    with:
+      repository: ${{ inputs.repository }}
+      commit: ${{ inputs.commit }}
+      pipeline_commit: 351a8fde2398f75215fc3e4ada37061d0ef4f151
+      request_id: ${{ inputs.request_id }}
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: ${{ format('{{"comparator_config_path":"comparator.json","authorization_relationship":"{0}"}}', inputs.authorization_relationship) }}
